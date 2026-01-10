@@ -37,6 +37,11 @@ Use these tools to "see" the data patterns before building a model.
 
 * **ACF** is also the best tool to spot **Seasonality** (repeating spikes at lags $m, 2m, 3m\dots$).
 * **PACF** removes "indirect" chain reactions (the telephone game).
+* **Fourier Analysis (The Scanner)**:
+  * **Tool**: Periodogram / Spectral Analysis.
+  * **Goal**: Automatically find $m$ without manual lag-counting.
+  * **Formula**: $m = \frac{1}{\text{Frequency of Peak}}$
+  * **Use Case**: Best for detecting multiple hidden or non-obvious seasonalities.
 
 ---
 
@@ -107,6 +112,7 @@ Use these tools to "see" the data patterns before building a model.
 3. **Seasonality Check (D, m)**:
    * **Visual**: Recurring patterns?
    * **ACF**: Spikes at lag $m, 2m, 3m$?
+   * **Fourier (Auto)**: Check Periodogram for peaks. $m = 1/f$.
    * **Action**: If yes, use Seasonal Differencing ($D=1$).
 4. **Order Identification (p, q, P, Q)**:
    * **Manual**: Use ACF/PACF table on stationary data.
