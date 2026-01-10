@@ -6,9 +6,10 @@
 * **Differencing**: Used to "Stationarize" data by removing trends. 
   * Intuition: Instead of looking at the **Altitude** (level), look at the **Step Size** (change).
   * Formula: $\Delta y_t = y_t - y_{t-1}$
-* **ADF Test**: Checks for stationarity. 
-  * $H_0$: Non-Stationary (Unit Root exists)
-  * If **p-value < 0.05**: Reject $H_0 \rightarrow$ Data is Stationary.
+* **ADF Test**: The "Green Light" sensor for modeling. Checks for a **Unit Root** (Non-Stationarity).
+  * **P-value**: Look for **< 0.05**. (Small P = Reject Non-Stationarity = **Stationary**).
+  * **ADF Statistic**: Look for **Very Negative** (e.g., -4.0). Measures how hard data "fights" the trend.
+  * **Rule**: If P > 0.05, you **must difference** ($d=1$) and re-test.
 
 ---
 
