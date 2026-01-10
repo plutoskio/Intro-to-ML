@@ -86,12 +86,23 @@ Use these tools to "see" the data patterns before building a model.
 
 ## 6. Rapid Workflow
 
-1. **Test Stationarity**: Run ADF on raw data.
-   * p-value > 0.05: $d=1$ (Trend exists $\rightarrow$ Difference).
-2. **Check Seasonality**: Plot ACF. Look for spikes at multiples of $m$ (e.g., 12, 24).
-   * If seasonality exists: Use Seasonal Differencing ($D=1$).
-3. **Identify Orders**:
-   * Short-term $(p, q)$: Look at lags 1, 2, 3...
-   * Seasonal $(P, Q)$: Look at lags $m, 2m, 3m...$
-4. **Estimate & Validate**: Fit SARIMA and ensure residuals are White Noise.
-5. **Forecast**: Project future values including seasonal cycles.
+1. **Data Prep**: Load data, set index to DateTime, define frequency (`asfreq`). Plot the series to see trends.
+2. **Stationarity Check (d)**:
+   * **Visual**: Is mean/variance constant?
+   * **Test**: Run ADF. If p-value > 0.05 $\rightarrow$ Non-Stationary.
+   * **Action**: Difference ($d=1$) and re-test. Repeat until stationary.
+3. **Seasonality Check (D, m)**:
+   * **Visual**: Recurring patterns?
+   * **ACF**: Spikes at lag $m, 2m, 3m$?
+   * **Action**: If yes, use Seasonal Differencing ($D=1$).
+4. **Order Identification (p, q, P, Q)**:
+   * **Manual**: Use ACF/PACF table on stationary data.
+     * lags 1,2,3 for $p, q$
+     * lags $m, 2m, 3m$ for $P, Q$
+   * **Grid Search (Auto-ARIMA)**: Try all combinations of $(p,d,q)(P,D,Q)$ and pick lowest **AIC**.
+5. **Fit Model**: Train SARIMA on training set.
+6. **Diagnostics (CRITICAL)**:
+   * **Residuals must be White Noise** (No patterns in ACF/PACF).
+   * **Ljung-Box Test**: p-value must be > 0.05 (Fail to reject Null = Random Residuals).
+   * **Histogram**: Residuals should be Normally Distributed (Mean 0).
+7. **Forecasting**: Predict future (or test set) and compare/visualize.
