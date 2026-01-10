@@ -3,6 +3,14 @@
 ## 1. Core Concepts
 
 * **Stationarity**: Statistical properties (Mean, Var) are constant. Most models **require** this.
+  * **Mean Stationarity**: Handled by **Differencing** (Trend/Seasonality).
+  * **Variance Stationarity**: Handled by **Power Transforms** (Heteroskedasticity).
+* **Variance Stabilization (Log / Box-Cox)**:
+  * **Problem**: "Trumpet Effect" (fluctuations get larger over time).
+  * **Log Transform**: $y'_t = \ln(y_t)$. Converts multiplicative/percentage growth into linear.
+  * **Box-Cox**: Generalized power transform using $\lambda$. 
+    * $\lambda=0$ (Log), $\lambda=0.5$ (Sqrt).
+    * **Note**: Always transform **before** differencing.
 * **Differencing**: Used to "Stationarize" data by removing trends. 
   * Intuition: Instead of looking at the **Altitude** (level), look at the **Step Size** (change).
   * Formula: $\Delta y_t = y_t - y_{t-1}$
@@ -90,8 +98,9 @@ Use these tools to "see" the data patterns before building a model.
 
 ## 6. Rapid Workflow
 
-1. **Data Prep**: Load data, set index to DateTime, define frequency (`asfreq`). Plot the series to see trends.
-2. **Stationarity Check (d)**:
+1. **Data Prep**: Load data, set index to DateTime, define frequency (`asfreq`). Plot the series.
+2. **Variance Check**: If you see a "Trumpet" (expanding oscillations) $\rightarrow$ **Log** or **Box-Cox**.
+3. **Stationarity Check (d)**:
    * **Visual**: Is mean/variance constant?
    * **Test**: Run ADF. If p-value > 0.05 $\rightarrow$ Non-Stationary.
    * **Action**: Difference ($d=1$) and re-test. Repeat until stationary.
