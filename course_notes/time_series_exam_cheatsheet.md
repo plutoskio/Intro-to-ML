@@ -6,10 +6,13 @@
 * **Differencing**: Used to "Stationarize" data by removing trends. 
   * Intuition: Instead of looking at the **Altitude** (level), look at the **Step Size** (change).
   * Formula: $\Delta y_t = y_t - y_{t-1}$
-* **ADF Test**: The "Green Light" sensor for modeling. Checks for a **Unit Root** (Non-Stationarity).
+* **ADF Test**: The "Green Light" sensor for modeling. Checks for a **Unit Root** (Trend Non-Stationarity).
+  * **Critical Note**: ADF mostly measures **Trend**. A series can pass ADF but **still be non-stationary due to Seasonality** (check ACF!).
   * **P-value**: Look for **< 0.05**. (Small P = Reject Non-Stationarity = **Stationary**).
   * **ADF Statistic**: Look for **Very Negative** (e.g., -4.0). Measures how hard data "fights" the trend.
   * **Rule**: If P > 0.05, you **must difference** ($d=1$) and re-test.
+
+---
 
 ---
 
@@ -42,7 +45,8 @@ Use these tools to "see" the data patterns before building a model.
 * **SARIMA(p, d, q)(P, D, Q)m**: The Seasonal model.
   * $m$: Seasonal period (e.g., 12 for monthly, 4 for quarterly).
   * $P, D, Q$: Work exactly like $p, d, q$, but for **seasonal lags** (skipping $m$ steps at a time).
-  * **Seasonal Differencing ($D$)**: $\Delta_m y_t = y_t - y_{t-m}$ (Subtracts same point in the previous cycle).
+  * **Seasonal Differencing ($D$)**: $\Delta_m y_t = y_t - y_{t-m}$
+    * **Goal**: Removes seasonality by comparing $y_t$ to the same point in the previous cycle (e.g., "This July" - "Last July").
 
 ### Model Diagnosis Table
 
