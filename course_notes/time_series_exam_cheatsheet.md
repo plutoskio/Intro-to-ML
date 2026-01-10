@@ -10,10 +10,10 @@
 ## 🔍 2. Identification (What model do I need?)
 Use these tools to "see" the data patterns before building a model.
 
-| Tool | Purpose | Signal for Model Selection |
-| :--- | :--- | :--- |
-| **ACF** | Meaures **total** correlation. | **Cuts off** at lag $q$ $\rightarrow$ use **MA(q)** |
-| **PACF** | Measures **direct** correlation. | **Cuts off** at lag $p$ $\rightarrow$ use **AR(p)** |
+| Tool | Purpose | Math Method | Signal |
+| :--- | :--- | :--- | :--- |
+| **ACF** | Meaures **total** correlation. | Simple Pearson Corr | **Cuts off** $\rightarrow$ **MA(q)** |
+| **PACF** | Measures **direct** correlation. | Multiple Regression Beta | **Cuts off** $\rightarrow$ **AR(p)** |
 
 *   **ACF** is also the best tool to spot **Seasonality** (repeating spikes).
 *   **PACF** removes "indirect" chain reactions.
