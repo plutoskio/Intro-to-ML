@@ -15,6 +15,8 @@ Use these tools to "see" the data patterns before building a model.
 | **ACF** | Meaures **total** correlation. | Simple Pearson Corr | **Cuts off** $\rightarrow$ **MA(q)** |
 | **PACF** | Measures **direct** correlation. | Multiple Regression Beta | **Cuts off** $\rightarrow$ **AR(p)** |
 
+**The Key Difference**: ACF captures the **total relationship** (including echoes from intermediate steps), while PACF isolates the **direct link** by stripping away the effects of all previous lags.
+
 *   **ACF** is also the best tool to spot **Seasonality** (repeating spikes).
 *   **PACF** removes "indirect" chain reactions.
 
