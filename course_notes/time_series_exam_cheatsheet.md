@@ -22,26 +22,22 @@
 
 ---
 
----
 
 ## 2. Identification (What model do I need?)
 
 Use these tools to "see" the data patterns before building a model.
 
-| Tool     | Purpose                          | Math Method              | Signal                                   |
-| :------- | :------------------------------- | :----------------------- | :--------------------------------------- |
-| **ACF**  | Measures **total** correlation.  | Simple Pearson Corr      | **Cuts off** $\rightarrow$ **MA(q)**     |
-| **PACF** | Measures **direct** correlation. | Multiple Regression Beta | **Cuts off** $\rightarrow$ **AR(p)**     |
+| Tool       | Purpose                          | Math Method              | Signal                                   |
+| :--------- | :------------------------------- | :----------------------- | :--------------------------------------- |
+| **ACF**    | Measures **total** correlation.  | Simple Pearson Corr      | **Cuts off** $\rightarrow$ **MA(q)**     |
+| **PACF**   | Measures **direct** correlation. | Multiple Regression Beta | **Cuts off** $\rightarrow$ **AR(p)**     |
+| **Fourier**| Identifies **cycles**.           | Sine/Cosine Periodogram  | **Spikes** $\rightarrow$ **Seasonality** |
 
 **The Key Difference**: ACF captures the **total relationship** (including echoes from intermediate steps), while PACF isolates the **direct link** by stripping away the effects of all previous lags via multiple regression.
 
 * **ACF** is also the best tool to spot **Seasonality** (repeating spikes at lags $m, 2m, 3m\dots$).
 * **PACF** removes "indirect" chain reactions (the telephone game).
-* **Fourier Analysis (The Scanner)**:
-  * **Tool**: Periodogram / Spectral Analysis.
-  * **Goal**: Automatically find $m$ without manual lag-counting.
-  * **Formula**: $m = \frac{1}{\text{Frequency of Peak}}$
-  * **Use Case**: Best for detecting multiple hidden or non-obvious seasonalities.
+* **Fourier Transform (Periodogram)** untangles **multiple/complex seasonalities**.
 
 ---
 
@@ -110,10 +106,9 @@ Use these tools to "see" the data patterns before building a model.
    * **Test**: Run ADF. If p-value > 0.05 $\rightarrow$ Non-Stationary.
    * **Action**: Difference ($d=1$) and re-test. Repeat until stationary.
 3. **Seasonality Check (D, m)**:
-   * **Visual**: Recurring patterns?
-   * **ACF**: Spikes at lag $m, 2m, 3m$?
-   * **Fourier (Auto)**: Check Periodogram for peaks. $m = 1/f$.
-   * **Action**: If yes, use Seasonal Differencing ($D=1$).
+   * **Simple**: Visual plot + ACF spikes at lag $m$.
+   * **Advanced (Fourier)**: Run Periodogram for multiple or complex cycles (DNA evidence).
+   * **Action**: If yes, use Seasonal Differencing ($D=1$) or **Fourier Exogenous Variables**.
 4. **Order Identification (p, q, P, Q)**:
    * **Manual**: Use ACF/PACF table on stationary data.
      * lags 1,2,3 for $p, q$
@@ -125,3 +120,15 @@ Use these tools to "see" the data patterns before building a model.
    * **Ljung-Box Test**: p-value must be > 0.05 (Fail to reject Null = Random Residuals).
    * **Histogram**: Residuals should be Normally Distributed (Mean 0).
 7. **Forecasting**: Predict future (or test set) and compare/visualize.
+
+---
+
+## 7. Advanced: Fourier & Multiple Cycles
+
+Use Fourier Analysis when data has **overlapping cycles** (e.g., daily + weekly) where a single SARIMA $m$ is not enough.
+
+* **The Prism Analogy**: Splitting a messy signal (white light) into its pure frequencies (colors).
+* **Multiple Seasonality**: Handled by adding **Fourier Terms (Sine/Cosine)** as $X$ variables in an ARIMA model.
+* **Fourier vs ACF**:
+  * **ACF**: Best for 1 cycle (Visual).
+  * **Fourier**: Best for "waves inside waves" (Mathematical).
