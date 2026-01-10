@@ -22,7 +22,6 @@
 
 ---
 
-
 ## 2. Identification (What model do I need?)
 
 Use these tools to "see" the data patterns before building a model.
@@ -97,33 +96,7 @@ Use these tools to "see" the data patterns before building a model.
 
 ---
 
-## 6. Rapid Workflow
-
-1. **Data Prep**: Load data, set index to DateTime, define frequency (`asfreq`). Plot the series.
-2. **Variance Check**: If you see a "Trumpet" (expanding oscillations) $\rightarrow$ **Log** or **Box-Cox**.
-3. **Stationarity Check (d)**:
-   * **Visual**: Is mean/variance constant?
-   * **Test**: Run ADF. If p-value > 0.05 $\rightarrow$ Non-Stationary.
-   * **Action**: Difference ($d=1$) and re-test. Repeat until stationary.
-3. **Seasonality Check (D, m)**:
-   * **Simple**: Visual plot + ACF spikes at lag $m$.
-   * **Advanced (Fourier)**: Run Periodogram for multiple or complex cycles (DNA evidence).
-   * **Action**: If yes, use Seasonal Differencing ($D=1$) or **Fourier Exogenous Variables**.
-4. **Order Identification (p, q, P, Q)**:
-   * **Manual**: Use ACF/PACF table on stationary data.
-     * lags 1,2,3 for $p, q$
-     * lags $m, 2m, 3m$ for $P, Q$
-   * **Grid Search (Auto-ARIMA)**: Try all combinations of $(p,d,q)(P,D,Q)$ and pick lowest **AIC**.
-5. **Fit Model**: Train SARIMA on training set.
-6. **Diagnostics (CRITICAL)**:
-   * **Residuals must be White Noise** (No patterns in ACF/PACF).
-   * **Ljung-Box Test**: p-value must be > 0.05 (Fail to reject Null = Random Residuals).
-   * **Histogram**: Residuals should be Normally Distributed (Mean 0).
-7. **Forecasting**: Predict future (or test set) and compare/visualize.
-
----
-
-## 7. Advanced: Fourier & Multiple Cycles
+## 6. Advanced: Fourier & Multiple Cycles
 
 Use Fourier Analysis when data has **overlapping cycles** (e.g., daily + weekly) where a single SARIMA $m$ is not enough.
 
@@ -132,3 +105,29 @@ Use Fourier Analysis when data has **overlapping cycles** (e.g., daily + weekly)
 * **Fourier vs ACF**:
   * **ACF**: Best for 1 cycle (Visual).
   * **Fourier**: Best for "waves inside waves" (Mathematical).
+
+---
+
+## 7. Rapid Workflow
+
+1. **Data Prep**: Load data, set index to DateTime, define frequency (`asfreq`). Plot the series.
+2. **Variance Check**: If you see a "Trumpet" (expanding oscillations) $\rightarrow$ **Log** or **Box-Cox**.
+3. **Stationarity Check (d)**:
+   * **Visual**: Is mean/variance constant?
+   * **Test**: Run ADF. If p-value > 0.05 $\rightarrow$ Non-Stationary.
+   * **Action**: Difference ($d=1$) and re-test. Repeat until stationary.
+4. **Seasonality Check (D, m)**:
+   * **Simple**: Visual plot + ACF spikes at lag $m$.
+   * **Advanced (Fourier)**: Run Periodogram for multiple or complex cycles (DNA evidence).
+   * **Action**: If yes, use Seasonal Differencing ($D=1$) or **Fourier Exogenous Variables**.
+5. **Order Identification (p, q, P, Q)**:
+   * **Manual**: Use ACF/PACF table on stationary data.
+     * lags 1,2,3 for $p, q$
+     * lags $m, 2m, 3m$ for $P, Q$
+   * **Grid Search (Auto-ARIMA)**: Try all combinations of $(p,d,q)(P,D,Q)$ and pick lowest **AIC**.
+6. **Fit Model**: Train SARIMA on training set.
+7. **Diagnostics (CRITICAL)**:
+   * **Residuals must be White Noise** (No patterns in ACF/PACF).
+   * **Ljung-Box Test**: p-value must be > 0.05 (Fail to reject Null = Random Residuals).
+   * **Histogram**: Residuals should be Normally Distributed (Mean 0).
+8. **Forecasting**: Predict future (or test set) and compare/visualize.
