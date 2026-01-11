@@ -1,133 +1,216 @@
-# Time Series - Exam Cheat Sheet
+# Time Series - Exam Cheat Sheet: The Pipeline Approach
 
-## 1. Core Concepts
-
-* **Stationarity**: Statistical properties (Mean, Var) are constant. Most models **require** this.
-  * **Mean Stationarity**: Handled by **Differencing** (Trend/Seasonality).
-  * **Variance Stationarity**: Handled by **Power Transforms** (Heteroskedasticity).
-* **Variance Stabilization (Log / Box-Cox)**:
-  * **Problem**: "Trumpet Effect" (fluctuations get larger over time).
-  * **Log Transform**: $y'_t = \ln(y_t)$. Converts multiplicative/percentage growth into linear.
-  * **Box-Cox**: Generalized power transform using $\lambda$. 
-    * $\lambda=0$ (Log), $\lambda=0.5$ (Sqrt).
-    * **Note**: Always transform **before** differencing.
-* **Differencing**: Used to "Stationarize" data by removing trends. 
-  * Intuition: Instead of looking at the **Altitude** (level), look at the **Step Size** (change).
-  * Formula: $\Delta y_t = y_t - y_{t-1}$
-* **ADF Test**: The "Green Light" sensor for modeling. Checks for a **Unit Root** (Trend Non-Stationarity).
-  * **Critical Note**: ADF mostly measures **Trend**. A series can pass ADF but **still be non-stationary due to Seasonality** (check ACF!).
-  * **P-value**: Look for **< 0.05**. (Small P = Reject Non-Stationarity = **Stationary**).
-  * **ADF Statistic**: Look for **Very Negative** (e.g., -4.0). Measures how hard data "fights" the trend.
-  * **Rule**: If P > 0.05, you **must difference** ($d=1$) and re-test.
+This guide follows the **Exact Chronological Order** you should use in an exam.
 
 ---
 
-## 2. Identification (What model do I need?)
+## 1. PRE-FLIGHT (Preprocessing & Stationarity)
 
-Use these tools to "see" the data patterns before building a model.
+**Goal**: Transform raw, messy data into a **Stationary Series** (constant mean, variance, autocovariance).
 
-| Tool       | Purpose                          | Math Method              | Signal                                   |
-| :--------- | :------------------------------- | :----------------------- | :--------------------------------------- |
-| **ACF**    | Measures **total** correlation.  | Simple Pearson Corr      | **Cuts off** $\rightarrow$ **MA(q)**     |
-| **PACF**   | Measures **direct** correlation. | Multiple Regression Beta | **Cuts off** $\rightarrow$ **AR(p)**     |
-| **Fourier**| Identifies **cycles**.           | Sine/Cosine Periodogram  | **Spikes** $\rightarrow$ **Seasonality** |
+**Who Fixes What?**
+| Problem | Who Fixes It? | Parameter? | Input to Model |
+| :--- | :--- | :--- | :--- |
+| **Variance** (Funnel) | **YOU** (Manual) | None | Logged Data |
+| **Trend** (Slope) | **MODEL** (Auto) | `d=1` | Logged Data |
+| **Seasonality** (Waves) | **MODEL** (Auto) | `D=1` | Logged Data |
 
-**The Key Difference**: ACF captures the **total relationship** (including echoes from intermediate steps), while PACF isolates the **direct link** by stripping away the effects of all previous lags via multiple regression.
+### Step 1: Check Variance (Heteroscedasticity)
 
-* **ACF** is also the best tool to spot **Seasonality** (repeating spikes at lags $m, 2m, 3m\dots$).
-* **PACF** removes "indirect" chain reactions (the telephone game).
-* **Fourier Transform (Periodogram)** untangles **multiple/complex seasonalities**.
+* **The Fix**: **Power Transform** (Compresses large values).
+  * **Log Transform** (`np.log(y)`): Best when variability grows proportionally with level.
+  * **Box-Cox**: Automatically finds best power parameter $\lambda$.
+* **Process**:
+  1. Plot data. **Funnel?** $\to$ Apply Log.
+  2. Check result. **Tube shape?** $\to$ Good. Proceed.
 
----
+### Step 2: Check Seasonality (Periodic Patterns)
 
-## 3. Prediction Models (How to forecast?)
+* **Concept**: Repeating cycles at fixed intervals ($m$). Violates stationarity because mean changes by season.
+* **Visual Check**: Regular, repeating waves or spikes at fixed intervals (e.g., every 12 months).
+* **The Fix**: **Seasonal Differencing ($D=1$)**.
+  * Formula: $y_t' = y_t - y_{t-m}$ (e.g., "This July minus Last July").
+* **Process**:
+  1. **Visual**: See waves?
+  2. **ACF Plot**: Spikes at $m, 2m, 3m$?
+  3. **Fourier**: Peaks in periodogram?
+  4. **Action**: Apply `data.diff(m)`.
 
-* **AR(p)**: Forecasts today using last $p$ values.
-  * Formula: $y_t = c + \phi_1 y_{t-1} + \dots + \phi_p y_{t-p} + \epsilon_t$
-* **MA(q)**: Forecasts today using last $q$ error terms (shocks).
-  * Formula: $y_t = \mu + \epsilon_t + \theta_1 \epsilon_{t-1} + \dots + \theta_q \epsilon_{t-q}$
-* **ARIMA(p, d, q)**: The "All-in-One" model.
-  * $p$: AR order (from PACF)
-  * $d$: Integrated (Differencing). Built-in "trend-killer" to make data stationary.
-  * $q$: MA order (from ACF)
-* **SARIMA(p, d, q)(P, D, Q)m**: The Seasonal model.
-  * $m$: Seasonal period (e.g., 12 for monthly, 4 for quarterly).
-  * $P, D, Q$: Work exactly like $p, d, q$, but for **seasonal lags** (skipping $m$ steps at a time).
-  * **Seasonal Differencing ($D$)**: $\Delta_m y_t = y_t - y_{t-m}$
-    * **Goal**: Removes seasonality by comparing $y_t$ to the same point in the previous cycle (e.g., "This July" - "Last July").
+### Step 3: Check Trend (Mean Stationarity)
 
-### Model Diagnosis Table
-
-| ACF Pattern              | PACF Pattern             | Model to Use | Intuition                                                            |
-| :----------------------- | :----------------------- | :----------- | :------------------------------------------------------------------- |
-| **Cuts off** at lag $q$  | Decays slowly            | **MA(q)**    | After $q$ steps, no shared shocks $\rightarrow$ correlation = 0.     |
-| Decays slowly            | **Cuts off** at lag $p$  | **AR(p)**    | Direct memory only goes back $p$ steps.                              |
-| Spikes at $m, 2m\dots$   | Decays at $m, 2m\dots$   | **SMA(Q)**   | Seasonal Moving Average (Shock from last year echoes today).         |
-| Decays at $m, 2m\dots$   | Spikes at $m, 2m\dots$   | **SAR(P)**   | Seasonal AutoRegression (Value from last year predicts today).        |
-| Both decay slowly        | Both decay slowly        | **ARMA**     | Mixed behavior (Value memory AND shock persistence).                 |
-| Both cut off sharply     | Both cut off sharply     | **ARMA**     | Specific low-order ARMA (small $p$ and $q$).                         |
-| All spikes inside blue   | All spikes inside blue   | **White Noise** | No pattern—data is random!                                        |
-
-**Why MA(q) has decaying PACF**: The true mechanism is through shocks, but PACF tries to explain it using past values. This indirect approximation creates a messy decay instead of a clean cutoff.
+* **Concept**: The series shouldn't grow or shrink over time. Mean must be constant.
+* **Visual Check**: Line goes Up or Down?
+* **The Fix**: **Regular Differencing ($d=1$)**.
+  * Formula: $y_t' = y_t - y_{t-1}$ (Change from yesterday to today).
+* **Process**:
+  1. **Visual**: Trending?
+  2. **ADF Test**: Is p-value > 0.05? (Non-stationary).
+  3. **Action**: Apply `data.diff()`.
+  4. **Re-Test**: Is p-value < 0.05? $\to$ Stationary!
 
 ---
 
-## 4. Stability and Requirements
+## 2. IDENTIFICATION (Finding p, d, q, P, D, Q)
 
-### AR Stability (Stationarity)
-* **Requirement**: $|\phi| < 1$.
-* **Intuition**: Shocks must eventually die out. If $|\phi| \geq 1$, the series "explodes" or becomes a Random Walk (non-stationary).
+**Goal**: Use the **Stationary Series** (after all transformations above) to pick model orders.
 
-### MA Stability (Invertibility)
-* **Requirement**: $|\theta| < 1$.
-* **Intuition**: Ensures that current shocks can be uniquely determined from past values. It allows the model to "learn" the errors correctly from the history.
+### The Toolkit
+
+| Tool           | Purpose            | What to look for                                               |
+| :------------- | :----------------- | :------------------------------------------------------------- |
+| **ACF**  | Total Correlation  | **MA(q)** (Lags 1,2..) & **SMA(Q)** (Lags m, 2m..) |
+| **PACF** | Direct Correlation | **AR(p)** (Lags 1,2..) & **SAR(P)** (Lags m, 2m..) |
+
+### The "Cutoff" Rule (Interpretation Table)
+
+| ACF Pattern                          | PACF Pattern                         | Model Component  | Intuition                       |
+| :----------------------------------- | :----------------------------------- | :--------------- | :------------------------------ |
+| **Cuts off** after $q$       | Decays / Sine Wave                   | **MA(q)**  | Shocks die after$q$ steps.    |
+| Decays / Sine Wave                   | **Cuts off** after $p$       | **AR(p)**  | Direct memory lasts$p$ steps. |
+| **Cuts off** at $Q \times m$ | Decays at seasonal lags              | **SMA(Q)** | Seasonal shock effect.          |
+| Decays at seasonal lags              | **Cuts off** at $P \times m$ | **SAR(P)** | Seasonal value memory.          |
+
+**Process**:
+
+1. Plot ACF/PACF of your **fully differenced** data (d=1, D=1).
+2. Count significant spikes (outside blue zone) at start (for p, q).
+3. Count significant spikes at seasonal lags $12, 24, 36...$ (for P, Q).
+
+### Backup: Grid Search
+
+If plots are unclear, try all combinations and pick the lowest **AIC**.
+
+```python
+# Try (0,1,1), (1,1,1), (1,1,0)... pick min(AIC)
+```
 
 ---
 
-## 5. Evaluation & Selection
+## 3. THE MODELS (Building the Equation)
 
-* **Information Criteria**: Minimize **AIC** or **BIC**. 
-  * BIC penalizes complexity more than AIC (prefers simpler models).
-  * Goal: Best fit with fewest parameters.
-* **Residual Diagnostics**: After fitting, residuals **must be White Noise**.
-  * No significant spikes in ACF/PACF of residuals.
-  * Ljung-Box test p-value > 0.05.
-* **Cross-Validation**: Use **Sliding Window**. Never shuffle or use standard K-Fold (prevents data leakage from future).
+### AR(p) - AutoRegressive
+
+* **Concept**: "History predicts Future".
+* Equation: $y_t = \phi_1 y_{t-1} + \dots + \epsilon_t$
+* **Stability**: Roots of polynomial must be outside unit circle.
+
+### MA(q) - Moving Average
+
+* **Concept**: "Recent Shocks predict Future".
+* Equation: $y_t = \epsilon_t + \theta_1 \epsilon_{t-1} + \dots$
+
+### ARIMA(p,d,q)
+
+* Combines AR + MA + Differencing (d).
+* **Integration**: Model differences internally, fits AR/MA, then *integrates* (sums) predictions back to original scale.
+
+### SARIMA(p,d,q)(P,D,Q)$_m$
+
+* Adds Seasonal AR/MA terms.
+* **Example**: SARIMA(1,1,1)(1,1,1)$_{12}$ means:
+  * 1 past month affects today.
+  * 1 month *last year* affects today.
+
+### SARIMAX (X for Exogenous)
+
+* **Concept**: Adds external predictors (Temperature, Holiday, etc.).
+* **Rule**: You must have future values of X to forecast y!
 
 ---
 
-## 6. Advanced: Fourier & Multiple Cycles
+## 4. DIAGNOSTICS (The Health Check)
 
-Use Fourier Analysis when data has **overlapping cycles** (e.g., daily + weekly) where a single SARIMA $m$ is not enough.
+**Goal**: Prove your residuals (errors) are **White Noise** (Random).
 
-* **The Prism Analogy**: Splitting a messy signal (white light) into its pure frequencies (colors).
-* **Multiple Seasonality**: Handled by adding **Fourier Terms (Sine/Cosine)** as $X$ variables in an ARIMA model.
-* **Fourier vs ACF**:
-  * **ACF**: Best for 1 cycle (Visual).
-  * **Fourier**: Best for "waves inside waves" (Mathematical).
+### Visual Checks
+
+1. **Time Plot**: Does it look like random static/fuzz? (No trends/waves).
+2. **ACF Plot**: Are ALL spikes inside the blue cone (95% CI)?
+   * *If spike at lag 1*: You missed an AR/MA term.
+   * *If spike at lag 12*: You missed a Seasonal term.
+3. **Histogram**: Is it a Bell Curve centered at 0?
+
+### Statistical Check
+
+* **Ljung-Box Test**:
+  * $H_0$: Residuals are independent (Good).
+  * $H_a$: Residuals are correlated (Bad).
+  * **Rule**: We want **p-value > 0.05** (Fail to reject $H_0$).
 
 ---
 
-## 7. Rapid Workflow
+## 5. FORECASTING & EVALUATION
 
-1. **Data Prep**: Load data, set index to DateTime, define frequency (`asfreq`). Plot the series.
-2. **Variance Check**: If you see a "Trumpet" (expanding oscillations) $\rightarrow$ **Log** or **Box-Cox**.
-3. **Stationarity Check (d)**:
-   * **Visual**: Is mean/variance constant?
-   * **Test**: Run ADF. If p-value > 0.05 $\rightarrow$ Non-Stationary.
-   * **Action**: Difference ($d=1$) and re-test. Repeat until stationary.
-4. **Seasonality Check (D, m)**:
-   * **Simple**: Visual plot + ACF spikes at lag $m$.
-   * **Advanced (Fourier)**: Run Periodogram for multiple or complex cycles (DNA evidence).
-   * **Action**: If yes, use Seasonal Differencing ($D=1$) or **Fourier Exogenous Variables**.
-5. **Order Identification (p, q, P, Q)**:
-   * **Manual**: Use ACF/PACF table on stationary data.
-     * lags 1,2,3 for $p, q$
-     * lags $m, 2m, 3m$ for $P, Q$
-   * **Grid Search (Auto-ARIMA)**: Try all combinations of $(p,d,q)(P,D,Q)$ and pick lowest **AIC**.
-6. **Fit Model**: Train SARIMA on training set.
-7. **Diagnostics (CRITICAL)**:
-   * **Residuals must be White Noise** (No patterns in ACF/PACF).
-   * **Ljung-Box Test**: p-value must be > 0.05 (Fail to reject Null = Random Residuals).
-   * **Histogram**: Residuals should be Normally Distributed (Mean 0).
-8. **Forecasting**: Predict future (or test set) and compare/visualize.
+### Back-Transformation
+
+* If you log-transformed, you predict $\ln(y)$.
+* **Must do**: `np.exp(forecast)` to get real dollars/units back.
+
+### Metrics (How wrong are we?)
+
+* **MAE** (Mean Absolute Error): Average miss in real units. "Off by 5 widget sales". **(Most Interpretable)**
+* **RMSE** (Root Mean Sq Error): Penalizes BIG misses more.
+* **MAPE** (% Error): "Off by 5%". Good for comparing different scales.
+
+### Validation Strategy
+
+* **NEVER Shuffle data**. Time order matters.
+* Use **Rolling Origin** split:
+  * Train: Jan-Dec 2020 $\to$ Test: Jan 2021
+  * Train: Jan-Jan 2021 $\to$ Test: Feb 2021
+
+---
+
+A
+
+## 6. PYTHON QUICK REF
+
+```python
+# 1. Pipeline
+df['log_y'] = np.log(df['y'])                  # Variance
+df['diff'] = df['log_y'].diff().dropna()       # Trend
+df['seas_diff'] = df['diff'].diff(12).dropna() # Seasonality
+
+# 2. ADF Test
+from statsmodels.tsa.stattools import adfuller
+adfuller(df['diff'].dropna())[1]  # p-value
+
+# 3. Plots
+from statsmodels.graphics.tsaplots import plot_acf, plot_pacf
+plot_acf(df['diff'])
+
+# 4. Model
+from statsmodels.tsa.statespace.sarimax import SARIMAX
+model = SARIMAX(train, order=(p,d,q), seasonal_order=(P,D,Q,m))
+res = model.fit()
+
+# 5. Diagnostics
+res.plot_diagnostics()
+acorr_ljungbox(res.resid, return_df=True)
+
+# 6. Forecast
+pred = res.forecast(steps=12)
+pred_real = np.exp(pred)  # If logged
+```
+
+---
+
+## 7. THE EXAM PROTOCOL (TL;DR)
+**Do exactly this, in this order:**
+
+1.  **Plot Raw Data**: Look for funnel (Variance) and waves (Seasonality).
+2.  **Fix Variance**: If funnel $\to$ `np.log()`.
+3.  **Fix Seasonality**: If waves $\to$ `diff(m)`.
+4.  **Fix Trend**: Run ADF on result. If p > 0.05 $\to$ `diff(1)`. Repeat until p < 0.05.
+5.  **Identify Orders**: Plot ACF/PACF on the **stationary** data.
+    *   **p**: PACF cutoff (first lags).
+    *   **q**: ACF cutoff (first lags).
+    *   **P**: PACF cutoff (seasonal lags 12, 24..).
+    *   **Q**: ACF cutoff (seasonal lags 12, 24..).
+6.  **Fit Model**: `SARIMAX(order=(p,d,q), seasonal_order=(P,D,Q,m))`.
+7.  **Check Residuals**:
+    *   **Visual**: No patterns, histogram is bell curve.
+    *   **Stat**: Ljung-Box p-value > 0.05.
+    *   *If bad*: Go back to Step 5 (Increase p/q orders).
+8.  **Forecast**: `get_forecast()`.
+9.  **Revert**: `np.exp()` if you used Log.
