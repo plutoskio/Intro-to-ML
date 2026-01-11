@@ -48,6 +48,13 @@ This guide follows the **Exact Chronological Order** you should use in an exam.
   3. **Action**: Apply `data.diff()`.
   4. **Re-Test**: Is p-value < 0.05? $\to$ Stationary!
 
+### ⚠️ Common Pitfall: Curved Trend vs. Funnel
+Don't confuse **Acceleration** ($d=2$) with **Variance** (Box-Cox).
+*   **Funnel Shape** (Waves get bigger) $\to$ **Box-Cox/Log** (Fixes Variance).
+*   **Curved Trend** (Line goes parabolic) $\to$ **Diff twice ($d=2$)** (Fixes Trend).
+*   *Rule*: If you diff twice on a funnel, you just get a flat funnel. You MUST transform first!
+
+
 ---
 
 ## 2. IDENTIFICATION (Finding p, d, q, P, D, Q)
